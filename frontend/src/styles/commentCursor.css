@@ -1,0 +1,58 @@
+/* Custom comment cursor styles - Only apply to canvas areas, not UI elements */
+
+/* Base comment cursor for the main container */
+.comment-mode-cursor {
+  cursor: url('/CommentStack.svg') 18 18, crosshair !important;
+}
+
+/* Apply comment cursor specifically to ReactFlow canvas areas */
+.comment-mode-cursor .react-flow__pane,
+.comment-mode-cursor .react-flow__renderer,
+.comment-mode-cursor .react-flow__container {
+  cursor: url('/CommentStack.svg') 18 18, crosshair !important;
+}
+
+/* Apply to ReactFlow background */
+.comment-mode-cursor .react-flow__background {
+  cursor: url('/CommentStack.svg') 18 18, crosshair !important;
+}
+
+/* Allow proper cursors for interactive elements */
+.comment-mode-cursor button,
+.comment-mode-cursor .MuiButton-root,
+.comment-mode-cursor .MuiIconButton-root,
+.comment-mode-cursor a {
+  cursor: pointer !important;
+}
+
+/* Allow text cursor for text inputs and areas */
+.comment-mode-cursor input,
+.comment-mode-cursor textarea,
+.comment-mode-cursor .MuiTextField-root,
+.comment-mode-cursor .MuiInputBase-root,
+.comment-mode-cursor .MuiInputBase-input {
+  cursor: text !important;
+}
+
+/* Allow default cursor for paper/dialog components */
+.comment-mode-cursor .MuiPaper-root,
+.comment-mode-cursor .MuiDialog-root,
+.comment-mode-cursor .MuiPopover-root {
+  cursor: default !important;
+}
+
+/* Specifically allow proper cursors for comment components */
+.comment-mode-cursor [data-comment-component] {
+  cursor: default !important;
+}
+
+.comment-mode-cursor [data-comment-component] input,
+.comment-mode-cursor [data-comment-component] textarea,
+.comment-mode-cursor [data-comment-component] .MuiInputBase-input {
+  cursor: text !important;
+}
+
+.comment-mode-cursor [data-comment-component] button,
+.comment-mode-cursor [data-comment-component] .MuiIconButton-root {
+  cursor: pointer !important;
+}

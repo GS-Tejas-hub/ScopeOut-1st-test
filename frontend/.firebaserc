@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "prod": "scopeout-b9b80"
+  },
+  "targets": {
+    "scopeout-b9b80": {
+      "hosting": {
+        "scopeout-b9b80": [
+          "scopeout-b9b80"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
