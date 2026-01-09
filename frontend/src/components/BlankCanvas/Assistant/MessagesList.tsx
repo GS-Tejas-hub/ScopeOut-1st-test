@@ -8,10 +8,12 @@ import AgenticThinkingProcess from "./AgenticThinkingProcess";
 import ExecuteWorkflowMessage from "./ExecuteWorkflowMessage";
 import HtmlPreview from "./HtmlPreview";
 import DesignResultCard from "./DesignResultCard";
+import WorkflowPanel from "./WorkflowPanel";
 import { useUser } from "../../../context/UserContext";
 import { AIResponse } from "../../../lib/aiService";
 import { StructuredAIResponse } from "../../../lib/structuredAIService";
-import { ExecuteAiResponse } from "../../../api/ai";
+import { ExecuteAiResponse, AIProvider } from "../../../api/ai";
+
 
 interface MessagesListProps {
   messages: Array<{
@@ -32,7 +34,7 @@ interface MessagesListProps {
   useAgenticMode?: boolean; // New prop to enable agentic mode
   // Streaming props for real-time "typing" effect
   streamingThinking?: string;
-  streamingPhase?: 'idle' | 'thinking' | 'planning' | 'awaiting_action' | 'responding' | 'generating_design' | 'complete';
+  streamingPhase?: 'idle' | 'thinking' | 'planning' | 'awaiting_action' | 'responding' | 'generating_design' | 'intelligent_workflow' | 'complete';
   streamingResponse?: string; // For word-by-word response display
   // Plan props for complex tasks
   isComplex?: boolean;
@@ -50,9 +52,19 @@ interface MessagesListProps {
     htmlPages: Array<{ title: string; content: string }>;
     featuresDelivered: Array<{ category: string; items: string[] }>;
     summaryText: string;
+    reactFiles?: Record<string, string> | null;
   } | null;
   designTimeTaken?: string;
+  // Intelligent workflow props
+  useIntelligentWorkflow?: boolean;
+  provider?: AIProvider;
+  lastUserPrompt?: string;
+  onWorkflowComplete?: (pages: any[]) => void;
+  // Chat persistence for MongoDB
+  chatId?: string | null;
+  projectId?: string | null;
 }
+
 
 const MessagesList = ({
   messages,
@@ -71,7 +83,15 @@ const MessagesList = ({
   designProgress = 0,
   isGeneratingDesign = false,
   designResult = null,
-  designTimeTaken = ''
+  designTimeTaken = '',
+  // Intelligent workflow props
+  useIntelligentWorkflow = false,
+  provider = AIProvider.OPENAI,
+  lastUserPrompt = '',
+  onWorkflowComplete,
+  // Chat persistence
+  chatId = null,
+  projectId = null
 }: MessagesListProps) => {
   // Auto-scroll refs and state
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -353,7 +373,7 @@ const MessagesList = ({
               </Box>
 
               {/* Plan Process - for complex tasks, stays visible during and after design generation */}
-              {(streamingPhase === 'planning' || streamingPhase === 'awaiting_action' || streamingPhase === 'generating_design' || streamingPhase === 'complete') && isComplex && (
+              {(streamingPhase === 'planning' || streamingPhase === 'awaiting_action' || streamingPhase === 'generating_design' || streamingPhase === 'complete') && isComplex && !useIntelligentWorkflow && (
                 <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
                   <PlanProcess
                     key={`plan-${messages.length}`}
@@ -370,6 +390,21 @@ const MessagesList = ({
                 </Box>
               )}
 
+              {/* Intelligent Workflow Panel - New step-by-step workflow with questions */}
+              {(streamingPhase === 'awaiting_action' || streamingPhase === 'intelligent_workflow') && useIntelligentWorkflow && lastUserPrompt && (
+                <Box sx={{ display: 'flex', justifyContent: 'flex-start', width: '100%' }}>
+                  <WorkflowPanel
+                    key={`workflow-${messages.length}`}
+                    prompt={lastUserPrompt}
+                    provider={provider}
+                    onComplete={onWorkflowComplete}
+                    onReset={onRegeneratePlan}
+                    chatId={chatId}
+                    projectId={projectId}
+                  />
+                </Box>
+              )}
+
               {/* Design Generation Result Card */}
               {(isGeneratingDesign || designResult) && (
                 <Box sx={{ display: 'flex', justifyContent: 'flex-start', mt: 2 }}>
@@ -382,6 +417,7 @@ const MessagesList = ({
                       'Premium aesthetics',
                     ]}
                     htmlPages={designResult?.htmlPages || []}
+                    reactFiles={designResult?.reactFiles || null}
                     featuresDelivered={designResult?.featuresDelivered || []}
                     summaryText={designResult?.summaryText || ''}
                     isComplete={!isGeneratingDesign && !!designResult}
