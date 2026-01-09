@@ -23,39 +23,28 @@ import {
 } from '@mui/icons-material';
 
 interface DesignResultCardProps {
-    // Design agent info
     agentTitle?: string;
     designTitle: string;
     designDescription: string;
     implementationApproach: string[];
-
-    // Generated HTML pages (can be multiple)
-    htmlPages: Array<{
+    htmlPages?: Array<{
         title: string;
         content: string;
     }>;
-
-    // Features delivered
     featuresDelivered: Array<{
         category: string;
         items: string[];
     }>;
-
-    // Summary
     summaryText: string;
-
-    // Status
     isComplete: boolean;
     timeTaken?: string;
-
-    // Loading state
     isLoading?: boolean;
     progress?: number;
-
-    // Callbacks
     onImproveMetrics?: () => void;
     onDownloadReport?: () => void;
     onGenerateMoreIdeas?: () => void;
+    // Legacy props - ignored
+    reactFiles?: Record<string, string> | null;
 }
 
 const DesignResultCard: React.FC<DesignResultCardProps> = ({
@@ -63,7 +52,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
     designTitle,
     designDescription,
     implementationApproach,
-    htmlPages,
+    htmlPages = [],
     featuresDelivered,
     summaryText,
     isComplete,
@@ -104,29 +93,18 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
     if (isLoading) {
         return (
             <Box sx={{ width: '100%', maxWidth: '500px' }}>
-                {/* Selecting agent header */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                     <Build sx={{ fontSize: 18, color: '#666' }} />
-                    <Typography sx={{
-                        fontSize: '0.9rem',
-                        color: '#666',
-                        fontFamily: 'Inter, sans-serif',
-                    }}>
-                        Selecting agent
+                    <Typography sx={{ fontSize: '0.9rem', color: '#666' }}>
+                        Generating design...
                     </Typography>
                 </Box>
-
-                {/* Loading skeleton */}
                 <Box sx={{
                     border: '2px solid #9B59B6',
                     borderRadius: '16px',
                     p: 2,
                     backgroundColor: '#FFFFFF',
                 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                        <Skeleton variant="circular" width={24} height={24} />
-                        <Skeleton variant="text" width={100} />
-                    </Box>
                     <Skeleton variant="text" width="80%" />
                     <Skeleton variant="text" width="60%" />
                     <LinearProgress
@@ -142,13 +120,8 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                             }
                         }}
                     />
-                    <Typography sx={{
-                        fontSize: '0.75rem',
-                        color: '#666',
-                        mt: 1,
-                        textAlign: 'center',
-                    }}>
-                        Generating design... {progress}%
+                    <Typography sx={{ fontSize: '0.75rem', color: '#666', mt: 1, textAlign: 'center' }}>
+                        {progress}%
                     </Typography>
                 </Box>
             </Box>
@@ -156,32 +129,23 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
     }
 
     return (
-        <Box sx={{ width: '100%', maxWidth: '500px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ width: '100%', maxWidth: '600px', display: 'flex', flexDirection: 'column', gap: 2 }}>
 
-            {/* ============================================ */}
-            {/* SECTION 1: Selecting Agent + Design Agent Card */}
-            {/* ============================================ */}
+            {/* Agent Card */}
             <Box>
-                {/* Selecting agent header */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
                     <Build sx={{ fontSize: 18, color: '#666' }} />
-                    <Typography sx={{
-                        fontSize: '0.9rem',
-                        color: '#666',
-                        fontFamily: 'Inter, sans-serif',
-                    }}>
+                    <Typography sx={{ fontSize: '0.9rem', color: '#666' }}>
                         Selecting agent
                     </Typography>
                 </Box>
 
-                {/* Design Agent Card */}
                 <Box sx={{
                     border: '2px solid #9B59B6',
                     borderRadius: '16px',
                     backgroundColor: '#FFFFFF',
                     overflow: 'hidden',
                 }}>
-                    {/* Agent Header */}
                     <Box
                         onClick={() => setIsAgentExpanded(!isAgentExpanded)}
                         sx={{
@@ -203,7 +167,6 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                                     color: '#2B776E',
                                     fontWeight: 600,
                                     fontSize: '0.85rem',
-                                    fontFamily: 'Space Grotesk, sans-serif',
                                 }}
                             />
                         </Box>
@@ -214,53 +177,20 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
 
                     <Collapse in={isAgentExpanded}>
                         <Box sx={{ px: 2, pb: 2 }}>
-                            {/* Design Title */}
-                            <Typography sx={{
-                                fontWeight: 700,
-                                fontSize: '1rem',
-                                color: '#333',
-                                fontFamily: 'Space Grotesk, sans-serif',
-                                mb: 1.5,
-                            }}>
+                            <Typography sx={{ fontWeight: 700, fontSize: '1rem', color: '#333', mb: 1.5 }}>
                                 {designTitle}
                             </Typography>
-
-                            {/* Description */}
-                            <Box sx={{
-                                pl: 2,
-                                borderLeft: '3px solid #2B776E',
-                                mb: 2,
-                            }}>
-                                <Typography sx={{
-                                    fontSize: '0.875rem',
-                                    color: '#666',
-                                    fontFamily: 'Inter, sans-serif',
-                                    lineHeight: 1.6,
-                                }}>
+                            <Box sx={{ pl: 2, borderLeft: '3px solid #2B776E', mb: 2 }}>
+                                <Typography sx={{ fontSize: '0.875rem', color: '#666', lineHeight: 1.6 }}>
                                     {designDescription}
                                 </Typography>
                             </Box>
-
-                            {/* Implementation Approach */}
-                            <Typography sx={{
-                                fontWeight: 600,
-                                fontSize: '0.9rem',
-                                color: '#333',
-                                fontFamily: 'Space Grotesk, sans-serif',
-                                mb: 1,
-                            }}>
+                            <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', color: '#333', mb: 1 }}>
                                 Implementation Approach
                             </Typography>
-
                             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                                 {implementationApproach.map((item, index) => (
-                                    <Box component="li" key={index} sx={{
-                                        fontSize: '0.85rem',
-                                        color: '#555',
-                                        fontFamily: 'Inter, sans-serif',
-                                        mb: 0.5,
-                                        lineHeight: 1.5,
-                                    }}>
+                                    <Box component="li" key={index} sx={{ fontSize: '0.85rem', color: '#555', mb: 0.5 }}>
                                         {item}
                                     </Box>
                                 ))}
@@ -270,9 +200,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                 </Box>
             </Box>
 
-            {/* ============================================ */}
-            {/* SECTION 2: Preview / Canvas (Separate Card) */}
-            {/* ============================================ */}
+            {/* Preview - Clean iframe only */}
             {htmlPages.length > 0 && (
                 <Box sx={{
                     border: '2px solid #9B59B6',
@@ -280,28 +208,22 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                     backgroundColor: '#FFFFFF',
                     overflow: 'hidden',
                 }}>
-                    {/* Page Title */}
+                    {/* Page title */}
                     <Box sx={{
                         p: 1.5,
                         backgroundColor: '#F8F9FA',
                         borderBottom: '1px solid #E0E0E0',
                     }}>
-                        <Typography sx={{
-                            fontSize: '0.9rem',
-                            fontWeight: 600,
-                            color: '#333',
-                            fontFamily: 'Space Grotesk, sans-serif',
-                        }}>
+                        <Typography sx={{ fontSize: '0.9rem', fontWeight: 600, color: '#333' }}>
                             {htmlPages[currentPage]?.title || 'Preview'}
                         </Typography>
                     </Box>
 
-                    {/* Preview iframe */}
+                    {/* Clean iframe preview */}
                     <Box sx={{
                         width: '100%',
-                        height: '400px',
+                        height: '450px',
                         backgroundColor: '#FFFFFF',
-                        position: 'relative',
                     }}>
                         <iframe
                             ref={iframeRef}
@@ -316,49 +238,32 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                     </Box>
 
                     {/* Page Navigation */}
-                    <Box sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        p: 1.5,
-                        borderTop: '1px solid #E0E0E0',
-                    }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography sx={{
-                                fontSize: '0.8rem',
-                                color: '#666',
-                            }}>
-                                + Canvas ▼
-                            </Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            {/* Progress bar */}
+                    {htmlPages.length > 1 && (
+                        <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'flex-end',
+                            p: 1.5,
+                            gap: 1,
+                            borderTop: '1px solid #E0E0E0',
+                        }}>
                             <Box sx={{
-                                width: 80,
+                                width: 60,
                                 height: 4,
                                 backgroundColor: '#E0E0E0',
                                 borderRadius: 2,
                                 overflow: 'hidden',
                             }}>
                                 <Box sx={{
-                                    width: `${((currentPage + 1) / Math.max(htmlPages.length, 1)) * 100}%`,
+                                    width: `${((currentPage + 1) / htmlPages.length) * 100}%`,
                                     height: '100%',
                                     backgroundColor: '#2B776E',
-                                    transition: 'width 0.3s ease',
                                 }} />
                             </Box>
-                            <Typography sx={{
-                                fontSize: '0.85rem',
-                                color: '#666',
-                                fontFamily: 'Inter, sans-serif',
-                            }}>
+                            <Typography sx={{ fontSize: '0.85rem', color: '#666' }}>
                                 {currentPage + 1} / {htmlPages.length}
                             </Typography>
-                            <IconButton
-                                size="small"
-                                onClick={handlePrevPage}
-                                disabled={currentPage === 0}
-                            >
+                            <IconButton size="small" onClick={handlePrevPage} disabled={currentPage === 0}>
                                 <ChevronLeft />
                             </IconButton>
                             <IconButton
@@ -375,7 +280,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                                 <ChevronRight />
                             </IconButton>
                         </Box>
-                    </Box>
+                    )}
 
                     {/* Time taken */}
                     {timeTaken && (
@@ -388,11 +293,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                             borderTop: '1px solid #E0E0E0',
                         }}>
                             <AccessTime sx={{ fontSize: 16, color: '#666' }} />
-                            <Typography sx={{
-                                fontSize: '0.8rem',
-                                color: '#666',
-                                fontFamily: 'Inter, sans-serif',
-                            }}>
+                            <Typography sx={{ fontSize: '0.8rem', color: '#666' }}>
                                 Took {timeTaken}
                             </Typography>
                         </Box>
@@ -400,9 +301,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                 </Box>
             )}
 
-            {/* ============================================ */}
-            {/* SECTION 3: Summary Text (Separate Card) */}
-            {/* ============================================ */}
+            {/* Summary */}
             {summaryText && (
                 <Box sx={{
                     border: '2px solid #9B59B6',
@@ -410,20 +309,13 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                     p: 2,
                     backgroundColor: '#FFFFFF',
                 }}>
-                    <Typography sx={{
-                        fontSize: '0.875rem',
-                        color: '#333',
-                        fontFamily: 'Inter, sans-serif',
-                        lineHeight: 1.6,
-                    }}>
+                    <Typography sx={{ fontSize: '0.875rem', color: '#333', lineHeight: 1.6 }}>
                         {summaryText}
                     </Typography>
                 </Box>
             )}
 
-            {/* ============================================ */}
-            {/* SECTION 4: Key Features Delivered (Separate Card) */}
-            {/* ============================================ */}
+            {/* Features */}
             {featuresDelivered.length > 0 && (
                 <Box sx={{
                     border: '2px solid #9B59B6',
@@ -442,41 +334,23 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                             '&:hover': { backgroundColor: '#FAFAFA' },
                         }}
                     >
-                        <Typography sx={{
-                            fontWeight: 600,
-                            fontSize: '0.95rem',
-                            color: '#333',
-                            fontFamily: 'Space Grotesk, sans-serif',
-                        }}>
+                        <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', color: '#333' }}>
                             Key Features Delivered:
                         </Typography>
                         <IconButton size="small">
                             {isFeaturesExpanded ? <ExpandLess /> : <ExpandMore />}
                         </IconButton>
                     </Box>
-
                     <Collapse in={isFeaturesExpanded}>
                         <Box sx={{ px: 2, pb: 2 }}>
                             {featuresDelivered.map((category, catIndex) => (
                                 <Box key={catIndex} sx={{ mb: 2 }}>
-                                    <Typography sx={{
-                                        fontWeight: 600,
-                                        fontSize: '0.9rem',
-                                        color: '#333',
-                                        fontFamily: 'Space Grotesk, sans-serif',
-                                        mb: 0.5,
-                                    }}>
+                                    <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', color: '#333', mb: 0.5 }}>
                                         {category.category}
                                     </Typography>
                                     <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                                         {category.items.map((item, itemIndex) => (
-                                            <Box component="li" key={itemIndex} sx={{
-                                                fontSize: '0.85rem',
-                                                color: '#555',
-                                                fontFamily: 'Inter, sans-serif',
-                                                mb: 0.3,
-                                                lineHeight: 1.4,
-                                            }}>
+                                            <Box component="li" key={itemIndex} sx={{ fontSize: '0.85rem', color: '#555', mb: 0.3 }}>
                                                 {item}
                                             </Box>
                                         ))}
@@ -488,9 +362,7 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                 </Box>
             )}
 
-            {/* ============================================ */}
-            {/* SECTION 5: Task Completed Status (Separate) */}
-            {/* ============================================ */}
+            {/* Task completed */}
             {isComplete && (
                 <Box sx={{
                     display: 'flex',
@@ -501,35 +373,15 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                     borderRadius: '12px',
                     border: '1px solid #E0E0E0',
                 }}>
-                    <Box sx={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: '4px',
-                        backgroundColor: '#E0E0E0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}>
-                        <Build sx={{ fontSize: 14, color: '#666' }} />
-                    </Box>
-                    <Typography sx={{
-                        fontSize: '0.9rem',
-                        color: '#333',
-                        fontFamily: 'Inter, sans-serif',
-                    }}>
+                    <Build sx={{ fontSize: 14, color: '#666' }} />
+                    <Typography sx={{ fontSize: '0.9rem', color: '#333' }}>
                         The current task has been completed
                     </Typography>
                 </Box>
             )}
 
-            {/* ============================================ */}
-            {/* SECTION 6: Action Buttons */}
-            {/* ============================================ */}
-            <Box sx={{
-                display: 'flex',
-                gap: 1.5,
-                flexWrap: 'wrap',
-            }}>
+            {/* Action buttons */}
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
                 <Button
                     variant="outlined"
                     startIcon={<Lightbulb />}
@@ -538,13 +390,9 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                         borderColor: '#FFB347',
                         color: '#E67E22',
                         textTransform: 'none',
-                        fontFamily: 'Inter, sans-serif',
                         fontSize: '0.85rem',
                         borderRadius: '20px',
-                        '&:hover': {
-                            borderColor: '#E67E22',
-                            backgroundColor: '#FFF8E7',
-                        },
+                        '&:hover': { borderColor: '#E67E22', backgroundColor: '#FFF8E7' },
                     }}
                 >
                     Improve metrics
@@ -557,13 +405,9 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                         borderColor: '#3498DB',
                         color: '#3498DB',
                         textTransform: 'none',
-                        fontFamily: 'Inter, sans-serif',
                         fontSize: '0.85rem',
                         borderRadius: '20px',
-                        '&:hover': {
-                            borderColor: '#2980B9',
-                            backgroundColor: '#E8F4FD',
-                        },
+                        '&:hover': { borderColor: '#2980B9', backgroundColor: '#E8F4FD' },
                     }}
                 >
                     Download report
@@ -576,13 +420,9 @@ const DesignResultCard: React.FC<DesignResultCardProps> = ({
                         borderColor: '#E74C3C',
                         color: '#E74C3C',
                         textTransform: 'none',
-                        fontFamily: 'Inter, sans-serif',
                         fontSize: '0.85rem',
                         borderRadius: '20px',
-                        '&:hover': {
-                            borderColor: '#C0392B',
-                            backgroundColor: '#FDEDEC',
-                        },
+                        '&:hover': { borderColor: '#C0392B', backgroundColor: '#FDEDEC' },
                     }}
                 >
                     Generate more ideas

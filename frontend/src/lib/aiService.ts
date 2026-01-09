@@ -23,6 +23,10 @@ interface AIContext {
     prompt?: string;
     // Conversation history for session-based memory (clears on refresh)
     conversationHistory?: Array<{ role: 'user' | 'assistant', content: string }>;
+    // Chat persistence fields - when provided, messages are saved to DB
+    chatId?: string;
+    userId?: string;
+    projectId?: string;
 }
 
 class AIService {
@@ -228,6 +232,10 @@ You are in ASK mode. Provide helpful answers and guidance:
                 },
                 // Pass conversation history for context (session-based memory)
                 conversation_history: context?.conversationHistory,
+                // Chat persistence fields - backend saves messages when provided
+                chatId: context?.chatId,
+                userId: context?.userId,
+                projectId: context?.projectId,
             },
             (chunk: ProcessAiResponse) => {
                 // Extract thinking text

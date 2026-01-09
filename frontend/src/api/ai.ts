@@ -10,6 +10,10 @@ export interface ProcessAiRequest {
     prompt: string;
     context?: any;
     conversation_history?: Array<{ role: 'user' | 'assistant', content: string }>;
+    // Chat persistence fields - messages are saved to DB when provided
+    chatId?: string;
+    userId?: string;
+    projectId?: string;
 }
 
 export interface ProcessAiResponse {
@@ -502,7 +506,8 @@ export interface DesignResult {
     designTitle: string;
     designDescription: string;
     implementationApproach: string[];
-    htmlPages: Array<{ title: string; content: string }>;
+    htmlPages?: Array<{ title: string; content: string }>;
+    reactFiles?: Record<string, string>; // React files for Sandpack
     featuresDelivered: Array<{ category: string; items: string[] }>;
     summaryText: string;
 }
@@ -512,6 +517,7 @@ export interface RunDesignResponse {
     progress?: number;
     designResult?: DesignResult;
     htmlContent?: string;
+    reactFiles?: Record<string, string> | null; // React files for Sandpack
     error?: string;
     timeTaken?: string;
 }
@@ -529,6 +535,10 @@ export const runDesignStream = async (
             steps?: Array<{ step: number; title: string; description: string }>;
         };
         conversationHistory?: Array<{ role: 'user' | 'assistant', content: string }>;
+        // Chat persistence parameters for MongoDB
+        chatId?: string;
+        userId?: string;
+        projectId?: string;
     },
     onUpdate: (data: RunDesignResponse) => void
 ): Promise<RunDesignResponse> => {
@@ -596,3 +606,286 @@ export const runDesignStream = async (
             .catch(reject);
     });
 };
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * INTELLIGENT WORKFLOW APIs
+ * Step-by-step design generation with question phase
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+export interface QuestionSuggestion {
+    label: string;
+    value: string;
+}
+
+export interface Question {
+    id: string;
+    question: string;
+    category: string;
+    suggestions: QuestionSuggestion[];
+}
+
+export interface AnalyzedInfo {
+    appName: string | null;
+    appType: string | null;
+    targetAudience: string | null;
+    useCase: string | null;
+    features: string[];
+    designStyle: string | null;
+    techPreferences: string | null;
+}
+
+export interface QuestionGeneratorResponse {
+    analyzedInfo: AnalyzedInfo;
+    questions: Question[];
+    summary: string;
+}
+
+export interface SkipQuestionResponse {
+    assumedValue: string;
+    reason: string;
+}
+
+export interface PageInfo {
+    id: number;
+    name: string;
+    fileName: string;
+    purpose: string;
+    keyComponents: string[];
+    priority: string;
+}
+
+export interface PageAnalysisResponse {
+    appName: string;
+    appDescription: string;
+    totalPages: number;
+    pages: PageInfo[];
+    sharedComponents: string[];
+    designSystem: {
+        primaryColor: string;
+        secondaryColor: string;
+        accentColor: string;
+        backgroundColor: string;
+        fontFamily: string;
+    };
+}
+
+export interface GeneratedPageResponse {
+    pageName: string;
+    fileName: string;
+    code: string;
+    exports: string[];
+    description: string;
+}
+
+/**
+ * Generate questions based on user's initial prompt
+ */
+export const generateQuestions = async (
+    provider: AIProvider,
+    userPrompt: string
+): Promise<QuestionGeneratorResponse> => {
+    console.log('[API] generateQuestions called with:', { provider, userPrompt: userPrompt.substring(0, 50) });
+
+    try {
+        const url = `${import.meta.env.VITE_BASE_URL}/ai/generate-questions`;
+        console.log('[API] Fetching:', url);
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            },
+            body: JSON.stringify({
+                provider,
+                userPrompt,
+            }),
+        });
+
+        console.log('[API] Response status:', response.status);
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('[API] Error response:', errorText);
+            throw new Error(`API Error ${response.status}: ${errorText}`);
+        }
+
+        const data = await response.json();
+        console.log('[API] Questions received:', data.questions?.length || 0);
+        return data;
+    } catch (error: any) {
+        console.error('[API] generateQuestions failed:', error);
+        throw error;
+    }
+};
+
+/**
+ * Handle skipped question - AI generates assumption
+ */
+export const handleSkippedQuestion = async (
+    provider: AIProvider,
+    question: string,
+    category: string,
+    userPrompt: string,
+    previousAnswers: Record<string, string>
+): Promise<SkipQuestionResponse> => {
+    const response = await fetch(`${import.meta.env.VITE_BASE_URL}/ai/skip-question`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({
+            provider,
+            question,
+            category,
+            userPrompt,
+            previousAnswers,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to handle skipped question');
+    }
+
+    return response.json();
+};
+
+/**
+ * Analyze requirements and determine pages needed
+ */
+export const analyzePages = async (
+    provider: AIProvider,
+    userPrompt: string,
+    collectedAnswers: Record<string, string>
+): Promise<PageAnalysisResponse> => {
+    const response = await fetch(`${import.meta.env.VITE_BASE_URL}/ai/analyze-pages`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({
+            provider,
+            userPrompt,
+            collectedAnswers,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to analyze pages');
+    }
+
+    return response.json();
+};
+
+/**
+ * Generate a single page with streaming updates
+ */
+export interface PageBuildProgress {
+    phase: 'prompt_generation' | 'code_generation' | 'complete' | 'error';
+    progress?: number;
+    currentAction?: string;
+    generatedPage?: GeneratedPageResponse;
+    error?: string;
+}
+
+export const generatePageStream = (
+    request: {
+        provider: AIProvider;
+        userPrompt: string;
+        collectedAnswers: Record<string, string>;
+        pageInfo: PageInfo;
+        appContext: {
+            appName: string;
+            appId: string; // Unique ID for file saving
+            designSystem: any;
+            totalPages: number;
+            currentPageIndex: number;
+        };
+        previouslyBuiltPages: Array<{ name: string; exports: string[] }>;
+    },
+    onUpdate: (data: PageBuildProgress) => void
+): Promise<GeneratedPageResponse> => {
+    return new Promise((resolve, reject) => {
+        fetch(`${import.meta.env.VITE_BASE_URL}/ai/generate-page-stream`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            },
+            body: JSON.stringify(request),
+        })
+            .then(async (response) => {
+                if (!response.ok) {
+                    throw new Error('Failed to generate page');
+                }
+
+                const reader = response.body?.getReader();
+                if (!reader) {
+                    throw new Error('No response body');
+                }
+
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let finalResponse: GeneratedPageResponse | null = null;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.substring(6).trim();
+                            if (data === '[DONE]') {
+                                if (finalResponse) {
+                                    resolve(finalResponse);
+                                }
+                                return;
+                            }
+                            try {
+                                const parsed: PageBuildProgress = JSON.parse(data);
+                                onUpdate(parsed);
+                                if (parsed.phase === 'complete' && parsed.generatedPage) {
+                                    finalResponse = parsed.generatedPage;
+                                }
+                            } catch (e) {
+                                // Ignore parsing errors
+                            }
+                        }
+                    }
+                }
+
+                if (finalResponse) {
+                    resolve(finalResponse);
+                } else {
+                    reject(new Error('No page generated'));
+                }
+            })
+            .catch(reject);
+    });
+};
+
+/**
+ * Run the complete intelligent workflow
+ * 1. Generate questions
+ * 2. Collect answers (handled by UI)
+ * 3. Analyze pages
+ * 4. Generate each page
+ */
+export interface WorkflowState {
+    phase: 'questions' | 'analyzing' | 'building' | 'complete' | 'error';
+    questions?: Question[];
+    currentQuestionIndex?: number;
+    collectedAnswers?: Record<string, string>;
+    pageAnalysis?: PageAnalysisResponse;
+    currentPageIndex?: number;
+    generatedPages?: GeneratedPageResponse[];
+    error?: string;
+}

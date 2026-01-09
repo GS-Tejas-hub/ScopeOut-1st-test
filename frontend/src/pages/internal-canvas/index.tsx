@@ -100,7 +100,7 @@ const InternalCanvasPage = () => {
     // Shape tool state
     const [isShapeToolActive, setIsShapeToolActive] = useState(false);
     const [selectedShapeType, setSelectedShapeType] = useState<'rectangle' | 'ellipse' | 'triangle' | 'star' | 'arrow' | 'line'>('rectangle');
-    
+
     // Table tool state
     const [isTableToolActive, setIsTableToolActive] = useState(false);
     // Doc tool state
@@ -549,7 +549,7 @@ const InternalCanvasPage = () => {
                 const paneRect = pane.getBoundingClientRect();
                 const m = getComputedStyle(viewportEl).transform;
                 let zoom = 1, tx = 0, ty = 0;
-                
+
                 if (m && m !== 'none') {
                     const parts = m.match(/matrix\(([^)]+)\)/);
                     if (parts && parts[1]) {
@@ -561,19 +561,19 @@ const InternalCanvasPage = () => {
                         }
                     }
                 }
-                
+
                 // Calculate center of visible viewport relative to pane
                 // The center is at half the pane's width and height
                 const centerX = paneRect.width / 2;
                 const centerY = paneRect.height / 2;
-                
+
                 // Convert screen coordinates to flow coordinates
                 // Account for pane offset and viewport transform
                 const canvasX = centerX;
                 const canvasY = centerY;
                 const flowX = (canvasX - tx) / (zoom || 1);
                 const flowY = (canvasY - ty) / (zoom || 1);
-                
+
                 console.log('Viewport center calculation:', {
                     paneWidth: paneRect.width,
                     paneHeight: paneRect.height,
@@ -585,13 +585,13 @@ const InternalCanvasPage = () => {
                     flowX,
                     flowY
                 });
-                
+
                 return { x: flowX, y: flowY };
             }
         } catch (e) {
             console.error('Error calculating viewport center:', e);
         }
-        
+
         // Fallback to default center
         console.log('Using fallback center position');
         return { x: 400, y: 300 };
@@ -600,7 +600,7 @@ const InternalCanvasPage = () => {
     // Handle tool selection from ToolsModal
     const handleToolSelect = (toolId: string) => {
         console.log('Tool selected:', toolId);
-        
+
         if (toolId === 'table') {
             // Activate table tool - table will be created on canvas click
             setIsTableToolActive(true);
@@ -620,10 +620,10 @@ const InternalCanvasPage = () => {
                 x: viewportCenter.x,
                 y: viewportCenter.y + 150 // Move down by 150px
             };
-            
+
             console.log('Doc position:', position);
             console.log('Doc ID:', docId);
-            
+
             const docNode: Node<any> = {
                 id: docId,
                 type: 'doc',
@@ -681,7 +681,7 @@ const InternalCanvasPage = () => {
                 return newNodes;
             });
             console.log('Doc node created immediately');
-            
+
             // Deactivate other tools
             setIsTextToolActive(false);
             setIsShapeToolActive(false);
@@ -828,7 +828,7 @@ const InternalCanvasPage = () => {
 
         setClipboardContent(clipboardData);
         handleAutoSaveNotification('Document cut to clipboard', 'success');
-        
+
         // Mark the original node as cut (visual indicator)
         setNodes(prevNodes =>
             prevNodes.map(node =>
@@ -1384,15 +1384,15 @@ const InternalCanvasPage = () => {
         // Calculate minimum distance needed (node diagonal + padding for safe spacing)
         const nodeDiagonal = Math.sqrt(nodeWidth * nodeWidth + nodeHeight * nodeHeight);
         const minDistance = (nodeDiagonal / 2) + padding;
-        
+
         return nodes.some((node) => {
             if (node.type !== 'mindMapNode') return false;
-            
+
             const distance = Math.sqrt(
-                Math.pow(node.position.x - position.x, 2) + 
+                Math.pow(node.position.x - position.x, 2) +
                 Math.pow(node.position.y - position.y, 2)
             );
-            
+
             return distance < minDistance;
         });
     };
@@ -1413,7 +1413,7 @@ const InternalCanvasPage = () => {
 
         while (checkNodeOverlap(position, nodes) && attempts < maxAttempts) {
             attempts++;
-            
+
             // Move further away in the same direction
             switch (direction) {
                 case 'top':
@@ -1459,12 +1459,12 @@ const InternalCanvasPage = () => {
     ) => {
         // Create a unique key for this creation request (parent + direction)
         const creationKey = `${parentId}-${direction}`;
-        
+
         // Prevent double creation - if already creating, ignore
         if (creatingNodeRef.current.has(creationKey)) {
             return;
         }
-        
+
         // Mark as creating immediately
         creatingNodeRef.current.add(creationKey);
 
@@ -1610,7 +1610,7 @@ const InternalCanvasPage = () => {
                 // Calculate center position of viewport or use next available position
                 const viewportCenter = { x: 400, y: 300 }; // Default center
                 let newNodePosition = viewportCenter;
-                
+
                 if (prevNodes.length > 0) {
                     // Find the rightmost node
                     const rightmostNode = prevNodes.reduce((rightmost, node) => {
@@ -2815,10 +2815,10 @@ const InternalCanvasPage = () => {
                 case 'doc':
                     const newDocId = nanoid();
                     const originalTitle = originalNode.data?.title || 'Untitled';
-                    const copyTitle = originalTitle.includes('(Copy)') 
-                        ? `${originalTitle} (Copy)` 
+                    const copyTitle = originalTitle.includes('(Copy)')
+                        ? `${originalTitle} (Copy)`
                         : `${originalTitle} (Copy)`;
-                    
+
                     newNode = {
                         id: newDocId,
                         type: 'doc',
@@ -3578,6 +3578,7 @@ const InternalCanvasPage = () => {
                 canvasState={{ nodes, edges }}
                 onAgenticAction={handleAgenticAction}
                 initialPrompt={currentPrompt}
+                projectId={projectId || undefined}
             />
 
             {/* File Input */}

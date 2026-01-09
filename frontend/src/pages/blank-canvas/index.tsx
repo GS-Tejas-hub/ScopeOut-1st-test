@@ -2248,7 +2248,7 @@ const BlankCanvasPage = () => {
           onAddMagicalBlock={handleAddMagicalBlock}
           setIsAssistantOpen={setIsAssistantOpen}
         />
-        <Assistant open={isAssistantOpen} onClose={toggleAssistant} isLibraryOpen={isLibraryOpen} selectedElement={selectedElement} canvasState={{ nodes, edges }} onAgenticAction={handleAgenticAction} initialPrompt={currentPrompt} />
+        <Assistant open={isAssistantOpen} onClose={toggleAssistant} isLibraryOpen={isLibraryOpen} selectedElement={selectedElement} canvasState={{ nodes, edges }} onAgenticAction={handleAgenticAction} initialPrompt={currentPrompt} projectId={projectId || undefined} />
         <Box
           component="main"
           sx={{
